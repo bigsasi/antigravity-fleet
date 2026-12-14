@@ -1,0 +1,25 @@
+{
+  "name": "antigravity-fleet",
+  "version": "1.0.0",
+  "description": "Open-source Antigravity Fleet Control Plane engine, movable Tailscale Hub, isolated container orchestration, and MCP App dashboard.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bigsasi/antigravity-fleet.git"
+  },
+  "homepage": "https://github.com/bigsasi/antigravity-fleet#readme",
+  "bugs": {
+    "url": "https://github.com/bigsasi/antigravity-fleet/issues"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "demo": "node hub/server.mjs --demo",
+    "hub": "node hub/server.mjs",
+    "audit": "node scripts/audit.mjs",
+    "bootstrap": "node scripts/bootstrap.mjs"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "sandbox",
+  "description": "High-isolation sandbox agent profile with strict sandboxed permissions and all personal Google Workspace plugins forbidden.",
+  "memoryScope": "isolated",
+  "expectedPermission": "proceed-in-sandbox",
+  "allowedPlugins": null,
+  "forbiddenPlugins": [
+    "gmail",
+    "gcalendar",
+    "gdrive",
+    "gdocs",
+    "gsheets"
+  ],
+  "extraRules": [],
+  "extraSkills": [],
+  "excludedSkills": []
+}

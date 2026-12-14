@@ -1,0 +1,14 @@
+{
+  "name": "dev",
+  "description": "Development agent profile with isolated memory, auto permissions, and no personal mail or calendar plugins.",
+  "memoryScope": "isolated",
+  "expectedPermission": "auto",
+  "allowedPlugins": null,
+  "forbiddenPlugins": [
+    "gmail",
+    "gcalendar"
+  ],
+  "extraRules": [],
+  "extraSkills": [],
+  "excludedSkills": []
+}

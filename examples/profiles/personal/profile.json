@@ -1,0 +1,11 @@
+{
+  "name": "personal",
+  "description": "Primary personal workstation profile with full shared memory and turbo permissions.",
+  "memoryScope": "shared",
+  "expectedPermission": "turbo",
+  "allowedPlugins": null,
+  "forbiddenPlugins": [],
+  "extraRules": [],
+  "extraSkills": [],
+  "excludedSkills": []
+}

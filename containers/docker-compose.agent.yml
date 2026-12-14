@@ -1,0 +1,92 @@
+# Reference Docker Compose template for an isolated Antigravity agent container.
+# Generate a concrete per-agent compose file with:
+#   node scripts/spawn-agent.mjs --config-root ~/.antigravity-src/antigravity-config \
+#     --name <agent> --profile <dev|ops|sandbox|personal> --workspace <path>
+#
+# Security posture:
+# - Debian Bookworm (glibc 2.36 >= 2.26 required by Antigravity SSH & CLI)
+# - Non-root user (`agent`), `cap_drop: [ALL]`, `no-new-privileges:true`
+# - Dedicated isolated `.gemini` volume (never shares host OAuth tokens or personal config)
+# - Private config repo bind-mounted read-only at `/opt/antigravity-config:ro`
+# - Default isolated memory: private memory volume + host preferences.md mounted read-only (:ro)
+# - Both `agy remote-control` and non-root `sshd` (port 2222, key-only, AllowTcpForwarding yes)
+
+services:
+  # --- BEGIN TAILSCALE SIDECAR ---
+  # tailscale:
+  #   image: tailscale/tailscale:stable
+  #   container_name: agy-agent-tailscale
+  #   hostname: agy-agent
+  #   environment:
+  #     - TS_STATE_DIR=/var/lib/tailscale
+  #     - TS_USERSPACE=false
+  #     - TS_AUTHKEY=${TS_AUTHKEY:?Set TS_AUTHKEY in environment or .env}
+  #   volumes:
+  #     - agy-agent-ts-state:/var/lib/tailscale
+  #   devices:
+  #     - /dev/net/tun:/dev/net/tun
+  #   cap_add:
+  #     - NET_ADMIN
+  #   restart: unless-stopped
+  # --- END TAILSCALE SIDECAR ---
+
+  agent:
+    build:
+      context: ..
+      dockerfile: containers/Dockerfile
+    image: antigravity-agent:bookworm
+    container_name: agy-agent
+    # --- BEGIN HOSTNAME ---
+    hostname: agy-agent
+    # --- END HOSTNAME ---
+    user: agent
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - AGY_ENGINE_ROOT=/opt/antigravity-fleet
+      - AGY_CONFIG_ROOT=/opt/antigravity-config
+      - AGY_PROFILE=${AGY_PROFILE:-dev}
+      - AGY_INSTANCE_ID=${AGY_INSTANCE_ID:-docker/agent}
+      - AGY_ISOLATION=container
+      - AGY_MEMORY_SCOPE=${AGY_MEMORY_SCOPE:-isolated}
+      - AGY_CONTAINER_IMAGE=antigravity-agent:bookworm
+      - AGY_ENABLE_SSH=${AGY_ENABLE_SSH:-1}
+      - AGY_SSH_PORT=${AGY_SSH_PORT:-2222}
+      - AGY_ENABLE_RC=${AGY_ENABLE_RC:-1}
+      - AGY_RC_NAME=${AGY_RC_NAME:-agent}
+      - AGY_HUB_URL=${AGY_HUB_URL:-}
+      - AGY_REPORT_TOKEN=${AGY_REPORT_TOKEN:-}
+    # --- BEGIN NETWORKING ---
+    ports:
+      - "127.0.0.1:${AGY_SSH_HOST_PORT:-2222}:2222"
+    # --- END NETWORKING ---
+    volumes:
+      - agy-agent-gemini:/home/agent/.gemini
+      # --- BEGIN CONFIG MOUNT ---
+      - "${AGY_CONFIG_DIR:-../examples}:/opt/antigravity-config:ro"
+      # --- END CONFIG MOUNT ---
+      # --- BEGIN WORKSPACE MOUNT ---
+      - "${AGY_WORKSPACE:-./workspace}:/workspace"
+      # --- END WORKSPACE MOUNT ---
+      # --- BEGIN MEMORY MOUNTS ---
+      - agy-agent-memory:/home/agent/memory
+      - "${AGY_MEMORY_PREFS:-~/memory/preferences.md}:/home/agent/memory/preferences.md:ro"
+      # --- END MEMORY MOUNTS ---
+      # Optional: mount an SSH public key (read-only) for Antigravity Connect over SSH:
+      # - "~/.ssh/id_ed25519.pub:/home/agent/.ssh/authorized_keys:ro"
+    working_dir: /workspace
+    restart: unless-stopped
+
+volumes:
+  agy-agent-gemini:
+    name: agy-agent-gemini
+  # --- BEGIN MEMORY VOLUME ---
+  agy-agent-memory:
+    name: agy-agent-memory
+  # --- END MEMORY VOLUME ---
+  # --- BEGIN TAILSCALE VOLUME ---
+  # agy-agent-ts-state:
+  #   name: agy-agent-ts-state
+  # --- END TAILSCALE VOLUME ---

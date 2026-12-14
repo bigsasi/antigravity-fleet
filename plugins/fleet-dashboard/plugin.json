@@ -1,0 +1,11 @@
+{
+  "name": "fleet-dashboard",
+  "displayName": "Fleet Dashboard",
+  "description": "Antigravity Fleet Control Plane Matrix and Selection Config Topology dashboard with Tailscale Hub auto-discovery and local offline audit fallback.",
+  "version": "1.0.0",
+  "suggestedPrompts": [
+    "Open the Antigravity Fleet Dashboard",
+    "Check config drift across my machines and containers",
+    "Show project AGENTS.md compliance"
+  ]
+}

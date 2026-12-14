@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "repos": {
+    "engine": "bigsasi/antigravity-fleet",
+    "config": "your-org/your-config",
+    "memory": "your-org/your-memory"
+  },
+  "hub": {
+    "serviceName": "agy-hub",
+    "port": 8787,
+    "fallbackUrls": []
+  },
+  "projectRoots": [],
+  "projectProfiles": {
+    "acme/handbook": "docs-only"
+  },
+  "remoteProjects": [
+    {
+      "name": "acme/handbook",
+      "repos": [
+        "acme/handbook"
+      ],
+      "driveResources": [
+        "Engineering Handbook Doc"
+      ],
+      "profile": "docs-only",
+      "notes": "Shared documentation workspace in Cloud Remote Agents"
+    }
+  ],
+  "instances": {
+    "workstation/default": {
+      "host": "Workstation",
+      "profile": "personal",
+      "isolationType": "native"
+    },
+    "linux-srv/dev": {
+      "host": "linux-srv",
+      "profile": "dev",
+      "isolationType": "container"
+    },
+    "linux-srv/ops": {
+      "host": "linux-srv",
+      "profile": "ops",
+      "isolationType": "container"
+    },
+    "linux-srv/sandbox": {
+      "host": "linux-srv",
+      "profile": "sandbox",
+      "isolationType": "container"
+    },
+    "laptop/default": {
+      "host": "Laptop",
+      "profile": "personal",
+      "isolationType": "native"
+    },
+    "remote-agents/cloud": {
+      "host": "Remote Agents",
+      "profile": "remote",
+      "isolationType": "cloud"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "remote",
+  "description": "Cloud Remote Agents profile with attached memory bundle and turbo permissions.",
+  "memoryScope": "attached",
+  "expectedPermission": "turbo",
+  "allowedPlugins": null,
+  "forbiddenPlugins": [],
+  "extraRules": [],
+  "extraSkills": [],
+  "excludedSkills": []
+}

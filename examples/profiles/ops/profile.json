@@ -1,0 +1,15 @@
+{
+  "name": "ops",
+  "description": "Operations agent profile with isolated memory, sandboxed permissions, and no personal workspace plugins.",
+  "memoryScope": "isolated",
+  "expectedPermission": "proceed-in-sandbox",
+  "allowedPlugins": null,
+  "forbiddenPlugins": [
+    "gmail",
+    "gcalendar",
+    "gdrive"
+  ],
+  "extraRules": [],
+  "extraSkills": [],
+  "excludedSkills": []
+}

@@ -1,0 +1,85 @@
+# Antigravity Fleet Hub — Portable Docker Compose
+#
+# Mode A (default — recommended with host Tailscale Services):
+#   AGY_CONFIG_DIR=~/.antigravity-src/antigravity-config \
+#     docker compose -f hub/docker-compose.yml up -d --build
+#   tailscale serve --service=svc:agy-hub --https=443 http://127.0.0.1:8787
+#
+# Mode B (optional dedicated Tailscale sidecar node `agy-hub`):
+#   TS_AUTHKEY=<your-tailscale-auth-key> AGY_CONFIG_DIR=~/.antigravity-src/antigravity-config \
+#     docker compose -f hub/docker-compose.yml --profile tailscale up -d --build
+
+services:
+  agy-hub:
+    build:
+      context: ..
+      dockerfile: hub/Dockerfile
+    container_name: agy-hub
+    restart: unless-stopped
+    environment:
+      AGY_ENGINE_ROOT: /app
+      AGY_CONFIG_ROOT: /config
+      AGY_HUB_DATA_DIR: /data
+      AGY_HUB_HOST: 0.0.0.0
+      AGY_HUB_PORT: 8787
+      AGY_REPORT_TOKENS: ${AGY_REPORT_TOKENS:-}
+      AGY_GITHUB_OWNER: ${AGY_GITHUB_OWNER:-}
+      GH_TOKEN: ${GH_TOKEN:-}
+    ports:
+      # Bound exclusively to host loopback so only local host or `tailscale serve` can reach it
+      - "127.0.0.1:8787:8787"
+    volumes:
+      - agy-hub-data:/data
+      - "${AGY_CONFIG_DIR:-../examples}:/config:ro"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  # Optional Tailscale sidecar (enable with `--profile tailscale`)
+  tailscale:
+    profiles: ["tailscale"]
+    image: tailscale/tailscale:stable
+    container_name: agy-hub-tailscale
+    hostname: agy-hub
+    restart: unless-stopped
+    environment:
+      TS_HOSTNAME: agy-hub
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_EXTRA_ARGS: ${TS_EXTRA_ARGS:---advertise-tags=tag:agy-hub}
+    volumes:
+      - agy-hub-ts-state:/var/lib/tailscale
+
+  agy-hub-sidecar:
+    profiles: ["tailscale"]
+    build:
+      context: ..
+      dockerfile: hub/Dockerfile
+    container_name: agy-hub-sidecar
+    restart: unless-stopped
+    network_mode: service:tailscale
+    depends_on:
+      - tailscale
+    environment:
+      AGY_ENGINE_ROOT: /app
+      AGY_CONFIG_ROOT: /config
+      AGY_HUB_DATA_DIR: /data
+      # Shares network namespace with tailscale sidecar; keep bound to loopback
+      AGY_HUB_HOST: 127.0.0.1
+      AGY_HUB_PORT: 8787
+      AGY_REPORT_TOKENS: ${AGY_REPORT_TOKENS:-}
+      AGY_GITHUB_OWNER: ${AGY_GITHUB_OWNER:-}
+      GH_TOKEN: ${GH_TOKEN:-}
+    volumes:
+      - agy-hub-data:/data
+      - "${AGY_CONFIG_DIR:-../examples}:/config:ro"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  agy-hub-data:
+  agy-hub-ts-state:

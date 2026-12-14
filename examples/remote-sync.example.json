@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "syncedConfigSha": "8d1e402",
+  "syncedAt": "2026-12-12T18:30:00.000Z",
+  "syncedSkills": [
+    "code-review"
+  ],
+  "bundlePath": "dist/remote-GEMINI.md",
+  "notes": "Record the applied config SHA and synced base skills after updating Remote Agents from dist/remote-GEMINI.md."
+}

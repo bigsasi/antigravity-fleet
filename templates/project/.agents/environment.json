@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "setup": "",
+  "lint": "",
+  "typecheck": "",
+  "test": "",
+  "build": "",
+  "verify": [],
+  "notes": "Populate repository-specific setup, lint, typecheck, test, and verification commands."
+}
