@@ -26,8 +26,12 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends gh \
     && rm -rf /var/lib/apt/lists/*
 
-# Create dedicated non-root `agent` user (UID 1001 avoids colliding with base image's `node` UID 1000).
+# Create dedicated non-root `agent` user (UID 1001 avoids colliding with base image's `node` UID 1000),
+# unlock shadow marker (`*`, unmatchable hash) for key-only SSH with `UsePAM no`, and create `/run/sshd`
+# privilege-separation directory required by Debian Bookworm OpenSSH 9.x in containers without systemd.
 RUN useradd --create-home --shell /bin/bash --uid 1001 agent \
+    && usermod -p '*' agent \
+    && mkdir -p -m 0755 /run/sshd \
     && mkdir -p /home/agent/.gemini /home/agent/memory /home/agent/.ssh /workspace /opt/antigravity-fleet /opt/antigravity-config \
     && chmod 700 /home/agent/.ssh \
     && chown -R agent:agent /home/agent /workspace /opt/antigravity-fleet /opt/antigravity-config
@@ -74,10 +78,10 @@ COPY --chown=agent:agent examples /opt/antigravity-fleet/examples
 COPY --chown=agent:agent plugins /opt/antigravity-fleet/plugins
 COPY --chown=agent:agent containers/entrypoint.mjs /opt/antigravity-fleet/containers/entrypoint.mjs
 
-# Pre-install fleet-dashboard production dependencies so offline container startup has zero npm latency.
-RUN if [ -f /opt/antigravity-fleet/plugins/fleet-dashboard/package.json ] \
-      && [ ! -d /opt/antigravity-fleet/plugins/fleet-dashboard/node_modules ]; then \
+# Pre-install clean Linux fleet-dashboard production dependencies so offline container startup has zero npm latency.
+RUN if [ -f /opt/antigravity-fleet/plugins/fleet-dashboard/package.json ]; then \
       cd /opt/antigravity-fleet/plugins/fleet-dashboard \
+      && rm -rf node_modules \
       && npm ci --omit=dev --no-audit --no-fund \
       && chown -R agent:agent /opt/antigravity-fleet/plugins/fleet-dashboard/node_modules; \
     fi

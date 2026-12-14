@@ -6,8 +6,13 @@ on:
   pull_request:
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  test-and-browser-e2e:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -20,5 +25,22 @@ jobs:
       - name: Install MCP App plugin dependencies
         run: npm --prefix plugins/fleet-dashboard ci
 
-      - name: Run test suite and privacy gate
+      - name: Run unit, privacy, browser UI E2E, and pipeline E2E tests
+        env:
+          E2E_REQUIRE_BROWSER: "1"
         run: node --test tests/*.test.mjs
+
+  containers-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Run Hub and isolated agent Docker container E2E tests
+        run: npm run test:containers

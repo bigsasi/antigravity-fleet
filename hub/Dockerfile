@@ -8,7 +8,7 @@ RUN apt-get update \
   && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
      -o /etc/apt/keyrings/githubcli-archive-keyring.gpg \
   && chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg \
-  && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages/ stable main" \
+  && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
      > /etc/apt/sources.list.d/github-cli.list \
   && apt-get update \
   && apt-get install -y --no-install-recommends gh \
@@ -17,12 +17,12 @@ RUN apt-get update \
 WORKDIR /app
 
 # Copy only the engine files required by the Hub (zero external npm dependencies)
-COPY package.json ./
-COPY lib ./lib
-COPY hub ./hub
-COPY examples ./examples
+COPY --chown=node:node package.json ./
+COPY --chown=node:node lib ./lib
+COPY --chown=node:node hub ./hub
+COPY --chown=node:node examples ./examples
 
-RUN mkdir -p /data /config && chown -R node:node /app /data /config
+RUN mkdir -p /data /config && chown -R node:node /data /config
 
 USER node
 
@@ -40,4 +40,5 @@ VOLUME ["/data"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:' + (process.env.AGY_HUB_PORT || 8787) + '/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
-CMD ["node", "hub/server.mjs"]
+ENTRYPOINT ["node", "hub/server.mjs"]
+CMD []

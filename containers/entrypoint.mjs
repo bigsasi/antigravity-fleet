@@ -70,27 +70,43 @@ export function findExecutable(binary, env = process.env) {
  */
 export function ensureSshHostKey({
   sshDir,
+  fallbackDir = path.join(os.tmpdir(), "agy-ssh"),
   execFileSyncFn = execFileSync,
   logger = defaultLogger,
 }) {
-  fs.mkdirSync(sshDir, { recursive: true, mode: 0o700 });
-  const hostKeyPath = path.join(sshDir, "ssh_host_ed25519_key");
-  if (fs.existsSync(hostKeyPath)) {
-    return hostKeyPath;
+  const primaryKeyPath = path.join(sshDir, "ssh_host_ed25519_key");
+  if (fs.existsSync(primaryKeyPath)) {
+    return primaryKeyPath;
   }
-  try {
-    execFileSyncFn("ssh-keygen", ["-t", "ed25519", "-N", "", "-f", hostKeyPath], {
-      stdio: ["ignore", "pipe", "pipe"],
-      timeout: 10000,
-    });
-    logger("info", "Generated ed25519 SSH host key", { hostKeyPath });
-    return hostKeyPath;
-  } catch (err) {
-    logger("warn", "Unable to generate SSH host key; sshd disabled", {
-      error: err?.message || String(err),
-    });
-    return null;
+
+  const dirsToTry = [sshDir];
+  if (fallbackDir && path.resolve(fallbackDir) !== path.resolve(sshDir)) {
+    dirsToTry.push(fallbackDir);
   }
+
+  let lastErr = null;
+  for (const dir of dirsToTry) {
+    const hostKeyPath = path.join(dir, "ssh_host_ed25519_key");
+    if (fs.existsSync(hostKeyPath)) {
+      return hostKeyPath;
+    }
+    try {
+      fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+      execFileSyncFn("ssh-keygen", ["-t", "ed25519", "-N", "", "-f", hostKeyPath], {
+        stdio: ["ignore", "pipe", "pipe"],
+        timeout: 10000,
+      });
+      logger("info", "Generated ed25519 SSH host key", { hostKeyPath });
+      return hostKeyPath;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+
+  logger("warn", "Unable to generate SSH host key; sshd disabled", {
+    error: lastErr?.message || String(lastErr),
+  });
+  return null;
 }
 
 /**
@@ -233,13 +249,15 @@ export function startEntrypoint(options = {}) {
           "-e",
           "-f",
           sshdConfigPath,
-          "-o",
-          `Port=${sshPort}`,
-          "-o",
-          `HostKey=${hostKeyPath}`,
+          "-p",
+          sshPort,
           "-o",
           `AuthorizedKeysFile=${path.join(sshDir, "authorized_keys")}`,
         ];
+        // Avoid duplicating the default HostKey directive already declared in sshd_config.agent.
+        if (hostKeyPath !== "/home/agent/.ssh/ssh_host_ed25519_key") {
+          sshdArgs.push("-h", hostKeyPath);
+        }
         logger("info", "Starting non-root sshd", { port: sshPort, config: sshdConfigPath });
         const sshdProc = spawnFn(sshdBin, sshdArgs, { env, stdio: "inherit" });
         children.push({ name: "sshd", proc: sshdProc });
